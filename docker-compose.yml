@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "8080:80"
+    environment:
+      API_URL: http://api
+    depends_on:
+      - backend
+      - api
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports:
+      - "8081:80"
+    environment:
+      API_URL: http://api
+      ADMIN_USER: admin
+      ADMIN_PASS: admin123
+    depends_on:
+      - api
+      - mysql
+
+  api:
+    build: ./api
+    container_name: api
+    expose:
+      - "80"
+    environment:
+      DB_HOST: mysql
+      DB_NAME: department
+      DB_USER: admin
+      DB_PASS: admin123
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: department
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    expose:
+      - "3306"
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    restart: always
+    ports:
+      - "8082:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
